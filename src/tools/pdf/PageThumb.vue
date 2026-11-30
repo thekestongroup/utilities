@@ -67,6 +67,6 @@ watch(() => [props.thumbs, props.index], () => {
     >
       Blank
     </div>
-    <p v-else-if="state !== 'drawn'" class="absolute text-xs text-ink/60">{{ state === 'failed' ? 'No preview' : '…' }}</p>
+    <p v-else-if="state !== 'drawn'" class="absolute text-xs text-ink/65">{{ state === 'failed' ? 'No preview' : '…' }}</p>
   </div>
 </template>

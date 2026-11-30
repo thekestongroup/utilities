@@ -8,7 +8,9 @@ import { tools } from './tools'
 const route = useRoute()
 
 // The footer's name, version and build; the last two are put in at build time (see vite.config.ts).
-const footer = { appName: 'Keston Utilities', version: __APP_VERSION__, build: __APP_BUILD__ || undefined }
+// No Appearance dropdown: it would remember the choice in the browser, and
+// utilities stores nothing it isn't asked to. It follows the device instead.
+const footer = { appName: 'Keston Utilities', version: __APP_VERSION__, build: __APP_BUILD__ || undefined, themeSwitcher: false }
 
 const sections = computed(() => [
   {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Button, Card, CardSelect, Input, InputNumber, PageHeader, Progress, Switch } from '@thekestongroup/ui'
+import { Button, Card, CardSelect, Input, InputNumber, Link, PageHeader, Progress, Switch } from '@thekestongroup/ui'
 import { Copy, RefreshCw } from '@lucide/vue'
 import DefaultsBar from '../../components/DefaultsBar.vue'
 import { useUrlOptions } from '../../lib/useUrlOptions'
@@ -169,9 +169,9 @@ const savedKeys = Object.keys(builtIn)
       <DefaultsBar tool="password" :allowed="savedKeys" :current="saveable" @apply="apply" />
     </Card>
 
-    <p class="text-xs text-ink/60">
+    <p class="text-xs text-ink/65">
       Passphrases use the EFF large word list (7,776 words, about 12.9 bits each), © Electronic Frontier Foundation, licensed
-      <a class="underline" href="https://creativecommons.org/licenses/by/3.0/us/" rel="noopener noreferrer">CC BY 3.0 US</a>.
+      <Link href="https://creativecommons.org/licenses/by/3.0/us/" new-tab>CC BY 3.0 US</Link>.
     </p>
   </div>
 </template>

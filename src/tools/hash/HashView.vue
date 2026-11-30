@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Button, Card, CardSelect, CheckboxGroup, Input, InputTextArea, Notification, PageHeader, Progress, Switch } from '@thekestongroup/ui'
-import { Copy, FileUp } from '@lucide/vue'
+import { Button, Card, CardSelect, CheckboxGroup, FileUpload, Input, InputTextArea, Notification, PageHeader, Progress, Switch } from '@thekestongroup/ui'
+import { Copy } from '@lucide/vue'
 import DefaultsBar from '../../components/DefaultsBar.vue'
 import { useUrlOptions } from '../../lib/useUrlOptions'
 import { serializeOptions } from '../../lib/options'
@@ -24,8 +24,6 @@ const selected = computed<HashAlgorithm[]>({
 
 const text = ref('')
 const file = ref<File | null>(null)
-const fileInput = ref<HTMLInputElement>()
-const dragging = ref(false)
 const expected = ref('')
 const results = ref<Record<string, string>>({})
 const progress = ref(0)
@@ -69,13 +67,6 @@ watch([text, file, wanted, () => state.mode], () => {
   timer = setTimeout(compute, 150)
 })
 
-function onPick(event: Event) {
-  file.value = (event.target as HTMLInputElement).files?.[0] ?? null
-}
-function onDrop(event: DragEvent) {
-  dragging.value = false
-  file.value = event.dataTransfer?.files[0] ?? null
-}
 
 const shown = (hex: string) => (state.upper ? hex.toUpperCase() : hex)
 const rows = computed(() => ALGORITHMS.filter((a) => results.value[a.id] !== undefined && selected.value.includes(a.id)))
@@ -119,20 +110,10 @@ const savedKeys = Object.keys(builtIn)
       <div class="flex flex-col gap-4">
         <CardSelect v-model="state.mode" label="Hash" hide-label :options="modeOptions" :columns="2" />
         <InputTextArea v-if="state.mode === 'text'" v-model="text" label="Text" helper="Spaces and line breaks count." />
-        <div
-          v-else
-          class="flex flex-col items-center gap-3 rounded-md border-2 border-dashed p-8 text-center transition"
-          :class="dragging ? 'border-primary bg-primary/5' : 'border-ink/25'"
-          @dragover.prevent="dragging = true"
-          @dragleave="dragging = false"
-          @drop.prevent="onDrop"
-        >
-          <FileUp class="size-8 text-primary-fg" aria-hidden="true" />
-          <p v-if="file" class="font-bold" data-testid="file-info">{{ file.name }} <span class="font-normal text-ink/70">· {{ file.size.toLocaleString('en-GB') }} bytes</span></p>
-          <p v-else class="text-sm text-ink/70">Drop a file here, or choose one.</p>
-          <input ref="fileInput" type="file" class="sr-only" tabindex="-1" aria-hidden="true" @change="onPick" />
-          <Button @click="fileInput?.click()">{{ file ? 'Choose a different file' : 'Choose a file' }}</Button>
-        </div>
+        <FileUpload v-else drop :label="file ? 'Choose a different file' : 'Choose a file'" @select="file = $event[0] ?? null">
+          <p v-if="file" class="font-bold" data-testid="file-info">{{ file.name }} <span class="font-normal text-ink/65">· {{ file.size.toLocaleString('en-GB') }} bytes</span></p>
+          <p v-else class="text-sm text-ink/65">Drop a file here, or choose one.</p>
+        </FileUpload>
       </div>
     </Card>
 
@@ -140,10 +121,10 @@ const savedKeys = Object.keys(builtIn)
       <div class="flex flex-col gap-4">
         <Progress v-if="working && state.mode === 'file'" :value="Math.round(progress * 100)" label="Reading the file" />
         <Notification v-if="error" type="error" title="Could not hash this" :description="error" @dismiss="error = ''" />
-        <p v-if="!rows.length && !working && !error" class="text-sm text-ink/70">Add some text or a file and the checksums appear here.</p>
+        <p v-if="!rows.length && !working && !error" class="text-sm text-ink/65">Add some text or a file and the checksums appear here.</p>
         <ul class="flex flex-col gap-3" data-testid="hashes">
           <li v-for="row in rows" :key="row.id" class="flex flex-col gap-1">
-            <p class="text-sm font-bold">{{ row.name }} <span v-if="row.note" class="font-normal text-ink/60">· {{ row.note }}</span></p>
+            <p class="text-sm font-bold">{{ row.name }} <span v-if="row.note" class="font-normal text-ink/65">· {{ row.note }}</span></p>
             <div class="flex items-center gap-2">
               <code class="min-w-0 flex-1 break-all rounded border border-ink/10 bg-surface-muted px-3 py-2 font-mono text-sm" :data-testid="`hash-${row.id}`">{{ shown(results[row.id]!) }}</code>
               <Button square :aria-label="`Copy ${row.name}`" :status="copied === row.id ? 'success' : 'idle'" success-text="Copied" @click="copy(row.id)">
