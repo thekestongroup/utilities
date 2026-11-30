@@ -447,7 +447,7 @@ function applyDefaults(saved: Options) {
               <Select v-model="startYear" label="Year" :options="yearOptions" />
             </div>
             <Select v-model="state.duration" label="Length" :options="durationOptions" />
-            <p class="-mt-2 text-sm text-ink/70 sm:col-span-2">Books start at 00:00 on the 1st of the month.</p>
+            <p class="-mt-2 text-sm text-ink/65 sm:col-span-2">Books start at 00:00 on the 1st of the month.</p>
             <Select
               v-model="state.zone"
               class="sm:col-span-2"
@@ -460,14 +460,9 @@ function applyDefaults(saved: Options) {
         </Card>
 
         <Card padding="sm">
-          <details :open="advancedOpen" class="group" @toggle="advancedOpen = ($event.target as HTMLDetailsElement).open">
-            <summary
-              class="cursor-pointer rounded px-2 py-1 text-sm font-bold outline-none focus-visible:outline-2 focus-visible:outline-focus"
-            >
-              Advanced
-              <span class="font-normal text-ink/70">· algorithm, digits, period, page density</span>
-            </summary>
-            <div class="mt-4 grid gap-4 px-2 pb-2 sm:grid-cols-2">
+          <Collapsible v-model:open="advancedOpen">
+            <template #title>Advanced <span class="font-normal text-ink/65">· algorithm, digits, period, page density</span></template>
+            <div class="grid gap-4 sm:grid-cols-2">
               <Select v-model="state.algorithm" label="Algorithm" :options="algorithmOptions" />
               <Select v-model="state.digits" label="Digits" :options="digitOptions" />
               <InputNumber v-model="state.period" label="Period (seconds)" :min="1" :max="3600" helper="Almost every service uses 30." />
@@ -478,7 +473,7 @@ function applyDefaults(saved: Options) {
                 description="A wider margin on the left of each front page and on the right of each back page, so the holes miss the codes."
               />
             </div>
-          </details>
+          </Collapsible>
         </Card>
 
         <Card title="Generate">
@@ -513,7 +508,7 @@ function applyDefaults(saved: Options) {
           <div class="flex flex-wrap items-center justify-between gap-3" data-testid="book">
             <div>
               <p class="font-bold">{{ formatDate(result.plan.volumes[0]!.startDate) }} – {{ formatDate(result.plan.volumes[0]!.endDate) }}</p>
-              <p class="text-sm text-ink/70">
+              <p class="text-sm text-ink/65">
                 {{ NUMBER.format(result.plan.totalCodes) }} codes · {{ NUMBER.format(result.plan.totalPages + 2) }} pages
               </p>
             </div>
@@ -538,7 +533,7 @@ function applyDefaults(saved: Options) {
               :generated="result.generated"
             />
           </div>
-          <p class="mt-4 text-sm text-ink/70">
+          <p class="mt-4 text-sm text-ink/65">
             In the print dialog, choose "Save as PDF" or a printer, set margins to "None" and untick "Headers and footers".
             Pages are already numbered.
           </p>
@@ -550,7 +545,7 @@ function applyDefaults(saved: Options) {
           <div v-if="liveKey && liveCode" class="flex flex-col gap-3" aria-live="off">
             <p class="font-mono text-4xl font-bold tracking-wider [font-feature-settings:'zero']" data-testid="live-code">{{ liveCode }}</p>
             <Progress :value="state.period - secondsLeft" :max="state.period" label="Time until this code changes" />
-            <p class="text-sm text-ink/70">Changes in {{ secondsLeft }} {{ secondsLeft === 1 ? 'second' : 'seconds' }}.</p>
+            <p class="text-sm text-ink/65">Changes in {{ secondsLeft }} {{ secondsLeft === 1 ? 'second' : 'seconds' }}.</p>
             <p class="text-sm">
               This should match your authenticator app right now. If it doesn't, the key is wrong, or this device's
               clock is off. Check that before printing.
@@ -560,7 +555,7 @@ function applyDefaults(saved: Options) {
               />
             </p>
           </div>
-          <p v-else class="text-sm text-ink/70">Enter a valid setup key and the code for right now appears here, with a countdown.</p>
+          <p v-else class="text-sm text-ink/65">Enter a valid setup key and the code for right now appears here, with a countdown.</p>
         </Card>
 
         <Card title="Your defaults">
@@ -569,7 +564,7 @@ function applyDefaults(saved: Options) {
 
         <Card title="Copy this setup">
           <div class="flex flex-col gap-3">
-            <p class="text-sm text-ink/70">
+            <p class="text-sm text-ink/65">
               The address of this page holds your settings. Save or bookmark it to come back to this account, then use
               "Next period" for the following month.
             </p>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
-import { Button, Card, CardSelect, Notification, Select, Spinner, Steps } from '@thekestongroup/ui'
+import { Button, Card, CardSelect, Collapsible, Notification, Select, Spinner, Steps } from '@thekestongroup/ui'
 import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Download, Printer, RotateCcw } from '@lucide/vue'
 import PrinterDiagram from './PrinterDiagram.vue'
 import SheetDiagram from './SheetDiagram.vue'
@@ -127,14 +127,11 @@ const sheets = computed(() => result.value?.sheets ?? 0)
         <div class="flex flex-col gap-4">
           <p v-if="info" class="text-sm" data-testid="file-info">
             <strong>{{ name }}</strong>
-            <span class="text-ink/70"> · {{ NUMBER.format(info.pages) }} {{ info.pages === 1 ? 'page' : 'pages' }} · {{ info.landscape ? 'landscape' : 'portrait' }}</span>
+            <span class="text-ink/65"> · {{ NUMBER.format(info.pages) }} {{ info.pages === 1 ? 'page' : 'pages' }} · {{ info.landscape ? 'landscape' : 'portrait' }}</span>
           </p>
           <CardSelect v-if="!fixedEdge" v-model="s.edge" label="Flip on" hide-label :options="edgeOptions" :columns="2" />
-          <details class="rounded px-1">
-            <summary class="cursor-pointer rounded px-1 py-1 text-sm font-bold outline-none focus-visible:outline-2 focus-visible:outline-focus">
-              If your printer does things differently
-            </summary>
-            <div class="mt-4 grid gap-4 px-1 pb-1 sm:grid-cols-2">
+          <Collapsible title="If your printer does things differently">
+            <div class="grid gap-4 sm:grid-cols-2">
               <Select
                 v-model="s.exit"
                 label="Printed sheets land in the output tray with"
@@ -143,7 +140,7 @@ const sheets = computed(() => result.value?.sheets ?? 0)
               />
               <Select v-model="s.rotate" label="Back pages" :options="rotateOptions" />
             </div>
-          </details>
+          </Collapsible>
           <Notification v-if="error" type="error" title="Can't use this file" :description="error" @dismiss="error = ''" />
           <Notification
             v-if="info && info.pages === 1"
@@ -197,7 +194,7 @@ const sheets = computed(() => result.value?.sheets ?? 0)
                 Download PDF
               </Button>
             </div>
-            <p class="text-sm text-ink/70">{{ frontName }}</p>
+            <p class="text-sm text-ink/65">{{ frontName }}</p>
             <Notification
               v-if="printFailed"
               type="warning"
@@ -291,7 +288,7 @@ const sheets = computed(() => result.value?.sheets ?? 0)
                 Download PDF
               </Button>
             </div>
-            <p class="text-sm text-ink/70">{{ backName }}</p>
+            <p class="text-sm text-ink/65">{{ backName }}</p>
             <Notification
               v-if="printFailed"
               type="warning"
@@ -333,7 +330,7 @@ const sheets = computed(() => result.value?.sheets ?? 0)
               The backs are in the wrong order
             </Button>
           </div>
-          <p class="text-sm text-ink/70">
+          <p class="text-sm text-ink/65">
             Either one remakes PDF 2 and takes you back to the first print run, to start again on fresh paper. Printers pick the stack up in different ways, so this only needs sorting
             out once: you can save the fix with "Save these options as my defaults" in the editor.
           </p>

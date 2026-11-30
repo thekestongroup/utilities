@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Badge, Button, Card, CardSelect, Notification, PageHeader, Select, Spinner, Switch } from '@thekestongroup/ui'
-import { ArrowLeft, ArrowRight, BookCopy, Download, FileUp, Files, Plus, Printer, RotateCw, Trash2 } from '@lucide/vue'
+import { Badge, Button, Card, CardSelect, FileUpload, Notification, PageHeader, Select, Spinner, Switch } from '@thekestongroup/ui'
+import { ArrowLeft, ArrowRight, BookCopy, Download, Files, Plus, Printer, RotateCw, Trash2 } from '@lucide/vue'
 import DefaultsBar from '../../components/DefaultsBar.vue'
 import { downloadBytes, printPdf, readFile } from '../../lib/files'
 import { serializeOptions } from '../../lib/options'
@@ -46,8 +46,6 @@ const items = ref<PageItem[]>([])
 const thumbs = new Map<string, Thumbnails>()
 const busy = ref(false)
 const error = ref('')
-const dragging = ref(false)
-const fileInput = ref<HTMLInputElement>()
 
 function addSource(source: SourceFile, list: PageItem[]) {
   sources.value = new Map(sources.value).set(source.id, source)
@@ -69,15 +67,6 @@ async function addFiles(list: FileList | File[] | null | undefined) {
     }
   }
   busy.value = false
-}
-const onPick = async (event: Event) => {
-  const input = event.target as HTMLInputElement
-  await addFiles(input.files)
-  input.value = ''
-}
-function onDrop(event: DragEvent) {
-  dragging.value = false
-  void addFiles(event.dataTransfer?.files)
 }
 
 const addBlank = () => (items.value = [...items.value, blankItem()])
@@ -252,26 +241,21 @@ const savedKeys = Object.keys(builtIn)
       <!-- Add files -->
       <Card :title="items.length ? 'Pages' : 'Choose your PDFs'" :description="items.length ? `${NUMBER.format(pageCount)} ${pageCount === 1 ? 'page' : 'pages'} from ${sources.size} ${sources.size === 1 ? 'file' : 'files'}. Drag pages to reorder them.` : undefined">
         <div class="flex flex-col gap-4">
-          <input ref="fileInput" type="file" multiple accept="application/pdf,.pdf" class="sr-only" tabindex="-1" aria-hidden="true" @change="onPick" />
-          <div
+          <FileUpload
             v-if="!items.length"
-            class="flex flex-col items-center gap-3 rounded-md border-2 border-dashed p-10 text-center transition"
-            :class="dragging ? 'border-primary bg-primary/5' : 'border-ink/25'"
-            @dragover.prevent="dragging = true"
-            @dragleave="dragging = false"
-            @drop.prevent="onDrop"
-          >
-            <FileUp class="size-8 text-primary-fg" aria-hidden="true" />
-            <p class="text-sm text-ink/70">Drop one or more PDFs here, or choose them. Add more later to merge.</p>
-            <Button variant="primary" :disabled="busy" @click="fileInput?.click()">
-              <Spinner v-if="busy" size="sm" />
-              Choose PDFs
-            </Button>
-          </div>
+            drop
+            multiple
+            accept="application/pdf,.pdf"
+            variant="primary"
+            label="Choose PDFs"
+            description="Drop one or more PDFs here, or choose them. Add more later to merge."
+            :status="busy ? 'loading' : 'idle'"
+            @select="addFiles"
+          />
 
           <template v-else>
             <div class="flex flex-wrap gap-2" role="toolbar" aria-label="Edit the whole document">
-              <Button size="sm" :disabled="busy" @click="fileInput?.click()"><Plus aria-hidden="true" /> Add PDFs</Button>
+              <FileUpload size="sm" multiple accept="application/pdf,.pdf" label="Add PDFs" :disabled="busy" @select="addFiles"><template #leading><Plus /></template></FileUpload>
               <Button size="sm" @click="addBlank"><Plus aria-hidden="true" /> Blank page</Button>
               <Button size="sm" @click="turnAll"><RotateCw aria-hidden="true" /> Turn all</Button>
               <Button size="sm" @click="reverse">Reverse order</Button>

@@ -37,7 +37,7 @@ import { tools } from '../tools'
         </Card>
       </template>
     </div>
-    <p class="flex items-start gap-2 text-sm text-ink/70">
+    <p class="flex items-start gap-2 text-sm text-ink/65">
       <ShieldCheck class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       Every tool here is fully client-side: no server, no API, no analytics, and no network requests after the page loads.
     </p>
