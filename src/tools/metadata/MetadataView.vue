@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { Badge, Button, Card, FileUpload, InputNumber, PageHeader } from '@thekestongroup/ui'
+import { Badge, Button, Card, FileUpload, InputNumber, PageHeader, PageSection } from '@thekestongroup/ui'
 import { Download, EyeOff } from '@lucide/vue'
 import DefaultsBar from '../../components/DefaultsBar.vue'
 import { downloadBytes, readFile } from '../../lib/files'
@@ -86,77 +86,85 @@ const savedKeys = Object.keys(builtIn)
 </script>
 
 <template>
-  <div class="mx-auto flex max-w-4xl flex-col gap-6 p-4 sm:p-6">
-    <PageHeader
-      title="Metadata stripper"
-      description="See what photos and PDFs give away (where you were, what camera, who made it) and remove it. Your files stay on this device."
-      :breadcrumb="[{ label: 'Keston Utilities', to: '/' }, { label: 'Metadata stripper' }]"
-      link-component="a"
-    />
-
-    <Card title="Choose files">
-      <FileUpload
-        drop
-        multiple
-        accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf"
-        description="Drop JPEG, PNG, WebP or PDF files here, or choose them."
-        :status="busy ? 'loading' : 'idle'"
-        @select="addFiles"
+  <div>
+    <PageSection padding="sm" width="wide" as="div">
+      <PageHeader
+        title="Metadata stripper"
+        description="See what photos and PDFs give away (where you were, what camera, who made it) and remove it. Your files stay on this device."
+        :breadcrumb="[{ label: 'Keston Utilities', to: '/' }, { label: 'Metadata stripper' }]"
+        link-component="a"
       />
-    </Card>
+    </PageSection>
 
-    <Card v-if="items.length" title="What was found">
-      <ul class="flex flex-col divide-y divide-ink/10" data-testid="files">
-        <li v-for="item in items" :key="item.id" class="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <p class="min-w-0 break-all font-bold">{{ item.file.name }} <span class="font-normal text-ink/65">· {{ size(item.file.size) }}</span></p>
-            <div class="flex items-center gap-2">
-              <Badge v-if="item.cleaned" color="green">Cleaned</Badge>
-              <Button v-if="item.cleaned" size="sm" variant="primary" @click="download(item)">
-                <Download aria-hidden="true" />
-                Download ({{ size(item.cleaned.blob.size) }})
-              </Button>
-              <Button size="sm" variant="ghost" @click="remove(item.id)">Remove</Button>
-            </div>
-          </div>
-          <p v-if="item.error" class="text-sm text-red-fg">{{ item.error }}</p>
-          <p v-else-if="!item.findings.length" class="text-sm text-ink/65" data-testid="nothing">No personal details found{{ item.kind === 'pdf' ? ' in the document information' : '' }}.</p>
-          <div v-else class="flex flex-col gap-2" data-testid="findings">
-            <div v-for="[risk, list] in byRisk(item.findings)" :key="risk">
-              <p class="text-xs font-bold uppercase tracking-wide text-ink/65">{{ RISK_LABEL[risk] }}</p>
-              <ul class="text-sm">
-                <li v-for="finding in list" :key="finding.label + finding.value"><span class="text-ink/65">{{ finding.label }}:</span> {{ finding.value }}</li>
-              </ul>
-            </div>
-          </div>
-        </li>
-      </ul>
-      <div class="mt-4 flex flex-wrap gap-2">
-        <Button variant="primary" :disabled="busy || !anyToClean" data-testid="clean" @click="clean">
-          <EyeOff aria-hidden="true" />
-          Remove the metadata
-        </Button>
-        <Button v-if="anyCleaned" @click="downloadAll">
-          <Download aria-hidden="true" />
-          Download all
-        </Button>
-        <Button variant="ghost" @click="clearAll">Clear the list</Button>
-      </div>
-    </Card>
+    <PageSection padding="sm" width="wide" as="div">
+      <Card title="Choose files">
+        <FileUpload
+          drop
+          multiple
+          accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf"
+          description="Drop JPEG, PNG, WebP or PDF files here, or choose them."
+          :status="busy ? 'loading' : 'idle'"
+          @select="addFiles"
+        />
+      </Card>
+    </PageSection>
 
-    <Card title="Good to know">
-      <ul class="flex list-disc flex-col gap-2 pl-5 text-sm">
-        <li>Photos are cleaned by drawing them again, so only the picture is kept: location, camera, dates, thumbnails and colour profile all go. JPEGs and WebPs are re-compressed, so they change slightly in quality and size.</li>
-        <li>PDFs lose their title, author, tool names, dates and XMP block. A PDF can still carry identifying things in its pages: comments and annotations with names, hidden layers, and embedded files are left alone.</li>
-        <li>This only covers what is stored in the file. A face, a street sign or a letterhead in the picture is still there.</li>
-      </ul>
-      <div v-if="hasImages" class="mt-4 max-w-xs">
-        <InputNumber v-model="state.q" label="JPEG / WebP quality" :min="50" :max="100" helper="Higher keeps more detail and makes a bigger file." />
-      </div>
-      <div class="mt-4">
-        <DefaultsBar tool="metadata" :allowed="savedKeys" :current="current" @apply="apply" />
-      </div>
-    </Card>
+    <PageSection v-if="items.length" padding="sm" width="wide" as="div">
+      <Card title="What was found">
+        <ul class="flex flex-col divide-y divide-ink/10" data-testid="files">
+          <li v-for="item in items" :key="item.id" class="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="min-w-0 break-all font-bold">{{ item.file.name }} <span class="font-normal text-ink/65">· {{ size(item.file.size) }}</span></p>
+              <div class="flex items-center gap-2">
+                <Badge v-if="item.cleaned" color="green">Cleaned</Badge>
+                <Button v-if="item.cleaned" size="sm" variant="primary" @click="download(item)">
+                  <Download aria-hidden="true" />
+                  Download ({{ size(item.cleaned.blob.size) }})
+                </Button>
+                <Button size="sm" variant="ghost" @click="remove(item.id)">Remove</Button>
+              </div>
+            </div>
+            <p v-if="item.error" class="text-sm text-red-fg">{{ item.error }}</p>
+            <p v-else-if="!item.findings.length" class="text-sm text-ink/65" data-testid="nothing">No personal details found{{ item.kind === 'pdf' ? ' in the document information' : '' }}.</p>
+            <div v-else class="flex flex-col gap-2" data-testid="findings">
+              <div v-for="[risk, list] in byRisk(item.findings)" :key="risk">
+                <p class="text-xs font-bold uppercase tracking-wide text-ink/65">{{ RISK_LABEL[risk] }}</p>
+                <ul class="text-sm">
+                  <li v-for="finding in list" :key="finding.label + finding.value"><span class="text-ink/65">{{ finding.label }}:</span> {{ finding.value }}</li>
+                </ul>
+              </div>
+            </div>
+          </li>
+        </ul>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <Button variant="primary" :disabled="busy || !anyToClean" data-testid="clean" @click="clean">
+            <EyeOff aria-hidden="true" />
+            Remove the metadata
+          </Button>
+          <Button v-if="anyCleaned" @click="downloadAll">
+            <Download aria-hidden="true" />
+            Download all
+          </Button>
+          <Button variant="ghost" @click="clearAll">Clear the list</Button>
+        </div>
+      </Card>
+    </PageSection>
+
+    <PageSection padding="sm" width="wide" as="div">
+      <Card title="Good to know">
+        <ul class="flex list-disc flex-col gap-2 pl-5 text-sm">
+          <li>Photos are cleaned by drawing them again, so only the picture is kept: location, camera, dates, thumbnails and colour profile all go. JPEGs and WebPs are re-compressed, so they change slightly in quality and size.</li>
+          <li>PDFs lose their title, author, tool names, dates and XMP block. A PDF can still carry identifying things in its pages: comments and annotations with names, hidden layers, and embedded files are left alone.</li>
+          <li>This only covers what is stored in the file. A face, a street sign or a letterhead in the picture is still there.</li>
+        </ul>
+        <div v-if="hasImages" class="mt-4 max-w-xs">
+          <InputNumber v-model="state.q" label="JPEG / WebP quality" :min="50" :max="100" helper="Higher keeps more detail and makes a bigger file." />
+        </div>
+        <div class="mt-4">
+          <DefaultsBar tool="metadata" :allowed="savedKeys" :current="current" @apply="apply" />
+        </div>
+      </Card>
+    </PageSection>
 
   </div>
 </template>

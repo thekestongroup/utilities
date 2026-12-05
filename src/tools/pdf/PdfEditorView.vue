@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Badge, Button, Card, CardSelect, FileUpload, Notification, PageHeader, Select, Spinner, Switch } from '@thekestongroup/ui'
+import { Badge, Button, Card, CardSelect, FileUpload, Notification, PageHeader, Select, Spinner, Switch, PageSection } from '@thekestongroup/ui'
 import { ArrowLeft, ArrowRight, BookCopy, Download, Files, Plus, Printer, RotateCw, Trash2 } from '@lucide/vue'
 import DefaultsBar from '../../components/DefaultsBar.vue'
 import { downloadBytes, printPdf, readFile } from '../../lib/files'
@@ -213,140 +213,151 @@ const savedKeys = Object.keys(builtIn)
 </script>
 
 <template>
-  <div class="mx-auto flex max-w-6xl flex-col gap-6 p-4 sm:p-6">
-    <PageHeader
-      title="PDF editor"
-      description="Merge PDFs, reorder, rotate and delete pages, make a booklet, then print or save. Everything happens in your browser: your files are never uploaded."
-      :breadcrumb="[{ label: 'Keston Utilities', to: '/' }, { label: 'PDF editor' }]"
-      link-component="a"
-    />
+  <div>
+    <PageSection padding="sm" width="wide" as="div">
+      <PageHeader
+        title="PDF editor"
+        description="Merge PDFs, reorder, rotate and delete pages, make a booklet, then print or save. Everything happens in your browser: your files are never uploaded."
+        :breadcrumb="[{ label: 'Keston Utilities', to: '/' }, { label: 'PDF editor' }]"
+        link-component="a"
+      />
+    </PageSection>
 
     <!-- Printing both sides by hand -->
-    <DuplexWizard v-if="wizard" :bytes="wizard.bytes" :name="wizard.name" :settings="duplexSettings" :fixed-edge="state.layout === 'booklet' ? 'short' : undefined" @close="wizard = null" />
+    <PageSection v-if="wizard" padding="sm" width="wide" as="div">
+      <DuplexWizard :bytes="wizard.bytes" :name="wizard.name" :settings="duplexSettings" :fixed-edge="state.layout === 'booklet' ? 'short' : undefined" @close="wizard = null" />
+    </PageSection>
 
     <template v-else>
-      <Notification
-        v-if="saved && !items.length"
-        type="info"
-        title="You have PDFs saved on this device"
-        :description="`${saved.sources.length} ${saved.sources.length === 1 ? 'file' : 'files'}, ${saved.items.length} pages, saved ${savedWhen}.`"
-        :dismissible="false"
-      >
-        <div class="mt-2 flex gap-2">
-          <Button size="sm" variant="primary" data-testid="restore" @click="restore">Continue editing them</Button>
-          <Button size="sm" @click="discard">Delete them</Button>
-        </div>
-      </Notification>
+      <PageSection v-if="saved && !items.length" padding="sm" width="wide" as="div">
+        <Notification
+          type="info"
+          title="You have PDFs saved on this device"
+          :description="`${saved.sources.length} ${saved.sources.length === 1 ? 'file' : 'files'}, ${saved.items.length} pages, saved ${savedWhen}.`"
+          :dismissible="false"
+        >
+          <div class="mt-2 flex gap-2">
+            <Button size="sm" variant="primary" data-testid="restore" @click="restore">Continue editing them</Button>
+            <Button size="sm" @click="discard">Delete them</Button>
+          </div>
+        </Notification>
+      </PageSection>
 
       <!-- Add files -->
-      <Card :title="items.length ? 'Pages' : 'Choose your PDFs'" :description="items.length ? `${NUMBER.format(pageCount)} ${pageCount === 1 ? 'page' : 'pages'} from ${sources.size} ${sources.size === 1 ? 'file' : 'files'}. Drag pages to reorder them.` : undefined">
-        <div class="flex flex-col gap-4">
-          <FileUpload
-            v-if="!items.length"
-            drop
-            multiple
-            accept="application/pdf,.pdf"
-            variant="primary"
-            label="Choose PDFs"
-            description="Drop one or more PDFs here, or choose them. Add more later to merge."
-            :status="busy ? 'loading' : 'idle'"
-            @select="addFiles"
-          />
+      <PageSection padding="sm" width="wide" as="div">
+        <Card :title="items.length ? 'Pages' : 'Choose your PDFs'" :description="items.length ? `${NUMBER.format(pageCount)} ${pageCount === 1 ? 'page' : 'pages'} from ${sources.size} ${sources.size === 1 ? 'file' : 'files'}. Drag pages to reorder them.` : undefined">
+          <div class="flex flex-col gap-4">
+            <FileUpload
+              v-if="!items.length"
+              drop
+              multiple
+              accept="application/pdf,.pdf"
+              variant="primary"
+              label="Choose PDFs"
+              description="Drop one or more PDFs here, or choose them. Add more later to merge."
+              :status="busy ? 'loading' : 'idle'"
+              @select="addFiles"
+            />
 
-          <template v-else>
-            <div class="flex flex-wrap gap-2" role="toolbar" aria-label="Edit the whole document">
-              <FileUpload size="sm" multiple accept="application/pdf,.pdf" label="Add PDFs" :disabled="busy" @select="addFiles"><template #leading><Plus /></template></FileUpload>
-              <Button size="sm" @click="addBlank"><Plus aria-hidden="true" /> Blank page</Button>
-              <Button size="sm" @click="turnAll"><RotateCw aria-hidden="true" /> Turn all</Button>
-              <Button size="sm" @click="reverse">Reverse order</Button>
-              <Button size="sm" variant="ghost" data-testid="reset" @click="reset"><Trash2 aria-hidden="true" /> Start again</Button>
-            </div>
-            <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6" data-testid="pages">
-              <li
-                v-for="(item, i) in items"
-                :key="item.id"
-                draggable="true"
-                class="flex flex-col gap-1 rounded-md border bg-surface p-2 transition"
-                :class="dragOver === i && dragFrom !== i ? 'border-primary' : 'border-ink/10'"
-                :aria-label="label(item, i)"
-                @dragstart="onDragStart(i, $event)"
-                @dragover.prevent="dragOver = i"
-                @dragleave="dragOver = null"
-                @drop.prevent="onDropOn(i)"
-                @dragend="dragFrom = dragOver = null"
-              >
-                <PageThumb :thumbs="thumbs.get(item.source)" :index="item.index" :blank="item.source === 'blank'" :turn="item.turn" />
-                <p class="truncate text-center text-xs font-bold">{{ i + 1 }}</p>
-                <div class="flex justify-between gap-1">
-                  <Button square size="sm" variant="ghost" :disabled="i === 0" :aria-label="`Move page ${i + 1} earlier`" @click="shift(i, -1)"><ArrowLeft aria-hidden="true" /></Button>
-                  <Button square size="sm" variant="ghost" :aria-label="`Turn page ${i + 1} clockwise`" @click="turnPage(i, 90)"><RotateCw aria-hidden="true" /></Button>
-                  <Button square size="sm" variant="ghost" :aria-label="`Delete page ${i + 1}`" @click="removePage(i)"><Trash2 aria-hidden="true" /></Button>
-                  <Button square size="sm" variant="ghost" :disabled="i === items.length - 1" :aria-label="`Move page ${i + 1} later`" @click="shift(i, 1)"><ArrowRight aria-hidden="true" /></Button>
-                </div>
-              </li>
-            </ul>
-          </template>
-          <Notification v-if="error" type="error" title="Can't use this file" :description="error" @dismiss="error = ''" />
-        </div>
-      </Card>
+            <template v-else>
+              <div class="flex flex-wrap gap-2" role="toolbar" aria-label="Edit the whole document">
+                <FileUpload size="sm" multiple accept="application/pdf,.pdf" label="Add PDFs" :disabled="busy" @select="addFiles"><template #leading><Plus /></template></FileUpload>
+                <Button size="sm" @click="addBlank"><Plus aria-hidden="true" /> Blank page</Button>
+                <Button size="sm" @click="turnAll"><RotateCw aria-hidden="true" /> Turn all</Button>
+                <Button size="sm" @click="reverse">Reverse order</Button>
+                <Button size="sm" variant="ghost" data-testid="reset" @click="reset"><Trash2 aria-hidden="true" /> Start again</Button>
+              </div>
+              <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6" data-testid="pages">
+                <li
+                  v-for="(item, i) in items"
+                  :key="item.id"
+                  draggable="true"
+                  class="flex flex-col gap-1 rounded border bg-surface p-2 transition"
+                  :class="dragOver === i && dragFrom !== i ? 'border-primary' : 'border-ink/10'"
+                  :aria-label="label(item, i)"
+                  @dragstart="onDragStart(i, $event)"
+                  @dragover.prevent="dragOver = i"
+                  @dragleave="dragOver = null"
+                  @drop.prevent="onDropOn(i)"
+                  @dragend="dragFrom = dragOver = null"
+                >
+                  <PageThumb :thumbs="thumbs.get(item.source)" :index="item.index" :blank="item.source === 'blank'" :turn="item.turn" />
+                  <p class="truncate text-center text-xs font-bold">{{ i + 1 }}</p>
+                  <div class="flex justify-between gap-1">
+                    <Button square size="sm" variant="ghost" :disabled="i === 0" :aria-label="`Move page ${i + 1} earlier`" @click="shift(i, -1)"><ArrowLeft aria-hidden="true" /></Button>
+                    <Button square size="sm" variant="ghost" :aria-label="`Turn page ${i + 1} clockwise`" @click="turnPage(i, 90)"><RotateCw aria-hidden="true" /></Button>
+                    <Button square size="sm" variant="ghost" :aria-label="`Delete page ${i + 1}`" @click="removePage(i)"><Trash2 aria-hidden="true" /></Button>
+                    <Button square size="sm" variant="ghost" :disabled="i === items.length - 1" :aria-label="`Move page ${i + 1} later`" @click="shift(i, 1)"><ArrowRight aria-hidden="true" /></Button>
+                  </div>
+                </li>
+              </ul>
+            </template>
+            <Notification v-if="error" type="error" title="Can't use this file" :description="error" @dismiss="error = ''" />
+          </div>
+        </Card>
+      </PageSection>
 
       <!-- Finish -->
-      <Card v-if="items.length" title="Print or save">
-        <div class="flex flex-col gap-5">
-          <CardSelect v-model="state.layout" label="Layout" :options="layoutOptions" :columns="2" />
-          <div v-if="state.layout === 'booklet'" class="grid gap-4 sm:grid-cols-2">
-            <Select v-model="state.bind" label="Binding" helper="Which side the spine is on." :options="bindOptions" />
-            <Select v-model="state.sheet" label="Paper" :options="sheetOptions" />
-          </div>
-          <Notification
-            v-if="state.layout === 'booklet'"
-            type="info"
-            :title="`${sheetsNeeded} ${sheetsNeeded === 1 ? 'sheet' : 'sheets'} of paper, printed on both sides`"
-            description="Print it double-sided, flipping on the SHORT edge. Stack the sheets in order, fold the pile in half, and staple along the fold. Blank pages are added at the end to make the count a multiple of 4."
-            :dismissible="false"
-          />
-          <CardSelect v-model="state.print" label="Printing" :options="printOptions" :columns="2" />
+      <PageSection v-if="items.length" padding="sm" width="wide" as="div">
+        <Card title="Print or save">
+          <div class="flex flex-col gap-5">
+            <CardSelect v-model="state.layout" label="Layout" :options="layoutOptions" :columns="2" />
+            <div v-if="state.layout === 'booklet'" class="grid gap-4 sm:grid-cols-2">
+              <Select v-model="state.bind" label="Binding" helper="Which side the spine is on." :options="bindOptions" />
+              <Select v-model="state.sheet" label="Paper" :options="sheetOptions" />
+            </div>
+            <Notification
+              v-if="state.layout === 'booklet'"
+              type="info"
+              :title="`${sheetsNeeded} ${sheetsNeeded === 1 ? 'sheet' : 'sheets'} of paper, printed on both sides`"
+              description="Print it double-sided, flipping on the SHORT edge. Stack the sheets in order, fold the pile in half, and staple along the fold. Blank pages are added at the end to make the count a multiple of 4."
+              :dismissible="false"
+            />
+            <CardSelect v-model="state.print" label="Printing" :options="printOptions" :columns="2" />
 
-          <div class="flex flex-wrap items-center gap-2">
-            <template v-if="state.print === 'auto'">
-              <Button variant="primary" size="lg" data-testid="print" :disabled="working" @click="doPrint">
-                <Spinner v-if="working" size="sm" />
-                <Printer v-else aria-hidden="true" />
-                Print
-              </Button>
-              <Button size="lg" data-testid="download" :disabled="working" @click="doDownload">
-                <Download aria-hidden="true" />
-                Download PDF
-              </Button>
-            </template>
-            <template v-else>
-              <Button variant="primary" size="lg" data-testid="by-hand" :disabled="working" @click="startByHand">
-                <Spinner v-if="working" size="sm" />
-                <Files v-else aria-hidden="true" />
-                Print both sides by hand
-              </Button>
-              <Button size="lg" :disabled="working" @click="doDownload">
-                <Download aria-hidden="true" />
-                Download PDF
-              </Button>
-            </template>
-            <Badge color="basic"><BookCopy class="size-3" aria-hidden="true" /> {{ outputName }}</Badge>
+            <div class="flex flex-wrap items-center gap-2">
+              <template v-if="state.print === 'auto'">
+                <Button variant="primary" size="lg" data-testid="print" :disabled="working" @click="doPrint">
+                  <Spinner v-if="working" size="sm" />
+                  <Printer v-else aria-hidden="true" />
+                  Print
+                </Button>
+                <Button size="lg" data-testid="download" :disabled="working" @click="doDownload">
+                  <Download aria-hidden="true" />
+                  Download PDF
+                </Button>
+              </template>
+              <template v-else>
+                <Button variant="primary" size="lg" data-testid="by-hand" :disabled="working" @click="startByHand">
+                  <Spinner v-if="working" size="sm" />
+                  <Files v-else aria-hidden="true" />
+                  Print both sides by hand
+                </Button>
+                <Button size="lg" :disabled="working" @click="doDownload">
+                  <Download aria-hidden="true" />
+                  Download PDF
+                </Button>
+              </template>
+              <Badge color="basic"><BookCopy class="size-3" aria-hidden="true" /> {{ outputName }}</Badge>
+            </div>
+            <Notification v-if="printFailed" type="warning" title="Couldn't open the print dialog" description="Download the PDF and print it from your PDF viewer instead." @dismiss="printFailed = false" />
           </div>
-          <Notification v-if="printFailed" type="warning" title="Couldn't open the print dialog" description="Download the PDF and print it from your PDF viewer instead." @dismiss="printFailed = false" />
-        </div>
-      </Card>
+        </Card>
+      </PageSection>
 
-      <Card title="Remember things">
-        <div class="flex flex-col gap-4">
-          <Switch
-            v-model="state.keep"
-            label="Keep my PDFs on this device"
-            description="Saves the files you add and your page order in this browser, so they're here next time. They are never uploaded, and turning this off deletes them."
-          />
-          <Notification v-if="storeFailed" type="warning" title="Couldn't keep them" description="The browser wouldn't store the files (a private window, or not enough space)." @dismiss="storeFailed = false" />
-          <DefaultsBar tool="pdf" :allowed="savedKeys" :current="current" @apply="apply" />
-        </div>
-      </Card>
+      <PageSection padding="sm" width="wide" as="div">
+        <Card title="Remember things">
+          <div class="flex flex-col gap-4">
+            <Switch
+              v-model="state.keep"
+              label="Keep my PDFs on this device"
+              description="Saves the files you add and your page order in this browser, so they're here next time. They are never uploaded, and turning this off deletes them."
+            />
+            <Notification v-if="storeFailed" type="warning" title="Couldn't keep them" description="The browser wouldn't store the files (a private window, or not enough space)." @dismiss="storeFailed = false" />
+            <DefaultsBar tool="pdf" :allowed="savedKeys" :current="current" @apply="apply" />
+          </div>
+        </Card>
+      </PageSection>
     </template>
   </div>
 </template>
