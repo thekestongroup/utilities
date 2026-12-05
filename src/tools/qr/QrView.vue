@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Button, Card, CardSelect, Input, InputNumber, InputPassword, InputTextArea, Notification, PageHeader, Select, Switch } from '@thekestongroup/ui'
+import { Button, Card, CardSelect, Input, InputNumber, InputPassword, InputTextArea, Notification, PageHeader, Select, Switch, PageSection } from '@thekestongroup/ui'
 import { Download, Printer } from '@lucide/vue'
 import DefaultsBar from '../../components/DefaultsBar.vue'
 import { downloadBytes, printPdf } from '../../lib/files'
@@ -132,118 +132,122 @@ const saveCurrent = computed(() => serializeOptions(state))
 </script>
 
 <template>
-  <div class="mx-auto flex max-w-4xl flex-col gap-6 p-4 sm:p-6">
-    <PageHeader
-      title="QR code generator"
-      description="Make a QR code for a link, some text or a Wi-Fi network, as a crisp vector you can print at an exact size or save."
-      :breadcrumb="[{ label: 'Keston Utilities', to: '/' }, { label: 'QR code generator' }]"
-      link-component="a"
-    />
+  <div>
+    <PageSection padding="sm" width="wide" as="div">
+      <PageHeader
+        title="QR code generator"
+        description="Make a QR code for a link, some text or a Wi-Fi network, as a crisp vector you can print at an exact size or save."
+        :breadcrumb="[{ label: 'Keston Utilities', to: '/' }, { label: 'QR code generator' }]"
+        link-component="a"
+      />
+    </PageSection>
 
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
-      <div class="flex min-w-0 flex-col gap-6">
-        <Card title="What goes in the code">
-          <div class="flex flex-col gap-4">
-            <CardSelect v-model="state.type" label="Kind" hide-label :options="typeOptions" :columns="2" />
-            <InputTextArea v-if="state.type === 'text'" v-model="state.text" label="Text or link" maxlength="2000" />
-            <div v-else class="flex flex-col gap-4">
-              <Input v-model="state.ssid" label="Network name" autocomplete="off" />
-              <Select v-model="state.sec" label="Security" :options="securityOptions" />
-              <InputPassword
-                v-if="state.sec !== 'nopass'"
-                v-model="password"
-                label="Password"
-                autocomplete="off"
-                helper="Not kept in the address or in a cookie: you'll type it again next time."
+    <PageSection padding="sm" width="wide" as="div">
+      <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+        <div class="flex min-w-0 flex-col gap-6">
+          <Card title="What goes in the code">
+            <div class="flex flex-col gap-4">
+              <CardSelect v-model="state.type" label="Kind" hide-label :options="typeOptions" :columns="2" />
+              <InputTextArea v-if="state.type === 'text'" v-model="state.text" label="Text or link" maxlength="2000" />
+              <div v-else class="flex flex-col gap-4">
+                <Input v-model="state.ssid" label="Network name" autocomplete="off" />
+                <Select v-model="state.sec" label="Security" :options="securityOptions" />
+                <InputPassword
+                  v-if="state.sec !== 'nopass'"
+                  v-model="password"
+                  label="Password"
+                  autocomplete="off"
+                  helper="Not kept in the address or in a cookie: you'll type it again next time."
+                />
+                <Switch v-model="state.hidden" label="Hidden network" />
+              </div>
+            </div>
+          </Card>
+
+          <Card title="Style" description="How the code looks. The pattern a scanner reads stays the same.">
+            <div class="flex flex-col gap-5">
+              <StylePicker v-model="state.shape" label="Modules" :options="shapePictures" />
+              <Switch v-model="state.merge" label="Merge connected modules" description="Neighbouring rounded modules join up, so only the outside corners are rounded." :disabled="state.shape !== 'rounded'" />
+              <StylePicker v-model="state.eye" label="Corner squares" :options="eyePictures" />
+
+              <div class="grid gap-5 sm:grid-cols-2">
+                <div class="flex flex-col gap-2">
+                  <Input v-model="fgText" label="Dark colour" autocomplete="off" :error-text="fgError" />
+                  <div class="flex flex-wrap gap-2" role="group" aria-label="Dark colour presets">
+                    <button
+                      v-for="preset in darkPresets"
+                      :key="preset.hex"
+                      type="button"
+                      class="size-7 rounded-full border border-ink/25 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                      :class="state.fg === preset.hex ? 'ring-2 ring-primary ring-offset-2' : ''"
+                      :style="{ backgroundColor: preset.hex }"
+                      :aria-label="preset.name"
+                      :aria-pressed="state.fg === preset.hex"
+                      @click="fgText = preset.hex"
+                    ></button>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-2">
+                  <Input v-model="bgText" label="Light colour" autocomplete="off" :disabled="transparent" :error-text="bgError" />
+                  <div class="flex flex-wrap gap-2" role="group" aria-label="Light colour presets">
+                    <button
+                      v-for="preset in lightPresets"
+                      :key="preset.hex"
+                      type="button"
+                      class="size-7 rounded-full border border-ink/25 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                      :class="state.bg === preset.hex ? 'ring-2 ring-primary ring-offset-2' : ''"
+                      :style="{ backgroundColor: preset.hex }"
+                      :aria-label="preset.name"
+                      :aria-pressed="state.bg === preset.hex"
+                      :disabled="transparent"
+                      @click="bgText = preset.hex"
+                    ></button>
+                  </div>
+                  <Switch v-model="transparent" label="Transparent background" />
+                </div>
+              </div>
+
+              <InputNumber v-model="state.quiet" label="Blank border (modules)" :min="1" :max="8" helper="4 is the standard. Scanners need some blank space round the code." />
+              <Notification
+                :type="styleCheck.level === 'ok' ? 'success' : styleCheck.level === 'bad' ? 'error' : 'warning'"
+                :title="styleCheck.level === 'ok' ? 'Should scan well' : styleCheck.level === 'bad' ? 'May not scan' : 'Check it scans'"
+                :description="styleCheck.message"
+                :dismissible="false"
+                data-testid="style-check"
               />
-              <Switch v-model="state.hidden" label="Hidden network" />
             </div>
-          </div>
-        </Card>
+          </Card>
 
-        <Card title="Style" description="How the code looks. The pattern a scanner reads stays the same.">
-          <div class="flex flex-col gap-5">
-            <StylePicker v-model="state.shape" label="Modules" :options="shapePictures" />
-            <Switch v-model="state.merge" label="Merge connected modules" description="Neighbouring rounded modules join up, so only the outside corners are rounded." :disabled="state.shape !== 'rounded'" />
-            <StylePicker v-model="state.eye" label="Corner squares" :options="eyePictures" />
-
-            <div class="grid gap-5 sm:grid-cols-2">
-              <div class="flex flex-col gap-2">
-                <Input v-model="fgText" label="Dark colour" autocomplete="off" :error-text="fgError" />
-                <div class="flex flex-wrap gap-2" role="group" aria-label="Dark colour presets">
-                  <button
-                    v-for="preset in darkPresets"
-                    :key="preset.hex"
-                    type="button"
-                    class="size-7 rounded-full border border-ink/25 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                    :class="state.fg === preset.hex ? 'ring-2 ring-primary ring-offset-2' : ''"
-                    :style="{ backgroundColor: preset.hex }"
-                    :aria-label="preset.name"
-                    :aria-pressed="state.fg === preset.hex"
-                    @click="fgText = preset.hex"
-                  ></button>
-                </div>
-              </div>
-              <div class="flex flex-col gap-2">
-                <Input v-model="bgText" label="Light colour" autocomplete="off" :disabled="transparent" :error-text="bgError" />
-                <div class="flex flex-wrap gap-2" role="group" aria-label="Light colour presets">
-                  <button
-                    v-for="preset in lightPresets"
-                    :key="preset.hex"
-                    type="button"
-                    class="size-7 rounded-full border border-ink/25 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                    :class="state.bg === preset.hex ? 'ring-2 ring-primary ring-offset-2' : ''"
-                    :style="{ backgroundColor: preset.hex }"
-                    :aria-label="preset.name"
-                    :aria-pressed="state.bg === preset.hex"
-                    :disabled="transparent"
-                    @click="bgText = preset.hex"
-                  ></button>
-                </div>
-                <Switch v-model="transparent" label="Transparent background" />
-              </div>
+          <Card title="Options">
+            <div class="flex flex-col gap-4">
+              <Select v-model="state.ecc" label="Error correction" :options="eccOptions" helper="More means the code still scans when it is dirty or damaged, but it gets bigger." />
+              <InputNumber v-model="state.mm" label="Printed size (mm)" :min="15" :max="150" helper="The width of the whole code, including its blank border. For the PDF and printing." />
+              <DefaultsBar tool="qr" :allowed="saveable" :current="saveCurrent" @apply="apply" />
             </div>
+          </Card>
+        </div>
 
-            <InputNumber v-model="state.quiet" label="Blank border (modules)" :min="1" :max="8" helper="4 is the standard. Scanners need some blank space round the code." />
-            <Notification
-              :type="styleCheck.level === 'ok' ? 'success' : styleCheck.level === 'bad' ? 'error' : 'warning'"
-              :title="styleCheck.level === 'ok' ? 'Should scan well' : styleCheck.level === 'bad' ? 'May not scan' : 'Check it scans'"
-              :description="styleCheck.message"
-              :dismissible="false"
-              data-testid="style-check"
-            />
-          </div>
-        </Card>
-
-        <Card title="Options">
+        <Card title="Your code" class="lg:sticky lg:top-18 lg:self-start">
           <div class="flex flex-col gap-4">
-            <Select v-model="state.ecc" label="Error correction" :options="eccOptions" helper="More means the code still scans when it is dirty or damaged, but it gets bigger." />
-            <InputNumber v-model="state.mm" label="Printed size (mm)" :min="15" :max="150" helper="The width of the whole code, including its blank border. For the PDF and printing." />
-            <DefaultsBar tool="qr" :allowed="saveable" :current="saveCurrent" @apply="apply" />
+            <!-- Built from numbers by qrSvg, not from user text, so it is safe to insert. -->
+            <div v-if="built.svg" class="mx-auto w-full max-w-64 rounded border border-ink/10 bg-[#fff] p-2" data-testid="qr" v-html="built.svg"></div>
+            <p v-else-if="!built.error" class="text-sm text-ink/65">Add some text and the code appears here.</p>
+            <Notification v-if="built.error" type="warning" title="Can't make this code" :description="built.error" :dismissible="false" />
+            <Notification v-if="printFailed" type="warning" title="Couldn't open the print dialog" description="Download the PDF and print that instead." @dismiss="printFailed = false" />
+            <div v-if="built.svg" class="flex flex-col gap-2">
+              <Button variant="primary" data-testid="qr-print" @click="print">
+                <Printer aria-hidden="true" />
+                Print at {{ size }}mm
+              </Button>
+              <div class="flex flex-wrap gap-2">
+                <Button size="sm" @click="downloadSvg"><Download aria-hidden="true" /> SVG</Button>
+                <Button size="sm" @click="downloadPng"><Download aria-hidden="true" /> PNG</Button>
+                <Button size="sm" @click="downloadPdf"><Download aria-hidden="true" /> PDF</Button>
+              </div>
+            </div>
           </div>
         </Card>
       </div>
-
-      <Card title="Your code" class="lg:sticky lg:top-18 lg:self-start">
-        <div class="flex flex-col gap-4">
-          <!-- Built from numbers by qrSvg, not from user text, so it is safe to insert. -->
-          <div v-if="built.svg" class="mx-auto w-full max-w-64 rounded border border-ink/10 bg-[#fff] p-2" data-testid="qr" v-html="built.svg"></div>
-          <p v-else-if="!built.error" class="text-sm text-ink/65">Add some text and the code appears here.</p>
-          <Notification v-if="built.error" type="warning" title="Can't make this code" :description="built.error" :dismissible="false" />
-          <Notification v-if="printFailed" type="warning" title="Couldn't open the print dialog" description="Download the PDF and print that instead." @dismiss="printFailed = false" />
-          <div v-if="built.svg" class="flex flex-col gap-2">
-            <Button variant="primary" data-testid="qr-print" @click="print">
-              <Printer aria-hidden="true" />
-              Print at {{ size }}mm
-            </Button>
-            <div class="flex flex-wrap gap-2">
-              <Button size="sm" @click="downloadSvg"><Download aria-hidden="true" /> SVG</Button>
-              <Button size="sm" @click="downloadPng"><Download aria-hidden="true" /> PNG</Button>
-              <Button size="sm" @click="downloadPdf"><Download aria-hidden="true" /> PDF</Button>
-            </div>
-          </div>
-        </div>
-      </Card>
-    </div>
+    </PageSection>
   </div>
 </template>
