@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Button, Card, Collapsible, Input, InputNumber, InputPassword, Notification, PageHeader, Progress, Select } from '@thekestongroup/ui'
+import { Button, Card, Collapsible, Input, InputNumber, InputPassword, Notification, PageHeader, Progress, Select, PageSection } from '@thekestongroup/ui'
 import { BookOpen, Eraser } from '@lucide/vue'
 import { useUrlOptions } from '../../lib/useUrlOptions'
 import { decodeBase32, validateBase32 } from './lib/base32'
@@ -141,83 +141,93 @@ const bookQuery = computed(() => {
 </script>
 
 <template>
-  <div class="mx-auto flex max-w-3xl flex-col gap-6 p-4 sm:p-6">
-    <PageHeader
-      title="TOTP code checker"
-      description="Paste a setup key and see its code for right now, to compare with your authenticator app before you print a code book or rely on the key."
-      :breadcrumb="[{ label: 'Keston Utilities', to: '/' }, { label: 'TOTP Tools' }, { label: 'Code checker' }]"
-      link-component="a"
-    />
+  <div>
+    <PageSection padding="sm" width="narrow" as="div">
+      <PageHeader
+        title="TOTP code checker"
+        description="Paste a setup key and see its code for right now, to compare with your authenticator app before you print a code book or rely on the key."
+        :breadcrumb="[{ label: 'Keston Utilities', to: '/' }, { label: 'TOTP Tools' }, { label: 'Code checker' }]"
+        link-component="a"
+      />
+    </PageSection>
 
-    <Card title="Setup key">
-      <div class="flex flex-col gap-4">
-        <InputPassword
-          v-model="state.key"
-          label="Setup key"
-          :helper="keyHelper"
-          autocomplete="off"
-          name="totp-checker-key-not-a-password"
-          :error-text="keyError"
-          :status="valid ? 'success' : undefined"
-          @blur="touched = true"
-        />
-        <Notification v-if="notice" type="success" title="Link read" :description="notice" @dismiss="notice = ''" />
-        <Collapsible>
-          <template #title>Advanced <span class="font-normal text-ink/65">· algorithm, digits, period</span></template>
-          <div class="grid gap-4 sm:grid-cols-3">
-            <Select v-model="state.algo" label="Algorithm" :options="algorithmOptions" />
-            <Select v-model="state.digits" label="Digits" :options="digitOptions" />
-            <InputNumber v-model="state.period" label="Period (seconds)" :min="1" :max="3600" />
-          </div>
-        </Collapsible>
-      </div>
-    </Card>
+    <PageSection padding="sm" width="narrow" as="div">
+      <Card title="Setup key">
+        <div class="flex flex-col gap-4">
+          <InputPassword
+            v-model="state.key"
+            label="Setup key"
+            :helper="keyHelper"
+            autocomplete="off"
+            name="totp-checker-key-not-a-password"
+            :error-text="keyError"
+            :status="valid ? 'success' : undefined"
+            @blur="touched = true"
+          />
+          <Notification v-if="notice" type="success" title="Link read" :description="notice" @dismiss="notice = ''" />
+          <Collapsible>
+            <template #title>Advanced <span class="font-normal text-ink/65">· algorithm, digits, period</span></template>
+            <div class="grid gap-4 sm:grid-cols-3">
+              <Select v-model="state.algo" label="Algorithm" :options="algorithmOptions" />
+              <Select v-model="state.digits" label="Digits" :options="digitOptions" />
+              <InputNumber v-model="state.period" label="Period (seconds)" :min="1" :max="3600" />
+            </div>
+          </Collapsible>
+        </div>
+      </Card>
+    </PageSection>
 
-    <Card title="The code right now">
-      <div v-if="codes" class="flex flex-col gap-4">
-        <p class="font-mono text-5xl font-bold tracking-wider [font-feature-settings:'zero']" data-testid="current-code">{{ codes.current }}</p>
-        <Progress :value="period - secondsLeft" :max="period" label="Time until this code changes" />
-        <p class="text-sm text-ink/65">
-          Changes in {{ secondsLeft }} {{ secondsLeft === 1 ? 'second' : 'seconds' }}. Before it: <span class="font-mono">{{ codes.previous }}</span> · after it: <span class="font-mono">{{ codes.next }}</span>
-        </p>
-      </div>
-      <p v-else class="text-sm text-ink/65">Enter a valid setup key and its code appears here, with a countdown.</p>
-    </Card>
+    <PageSection padding="sm" width="narrow" as="div">
+      <Card title="The code right now">
+        <div v-if="codes" class="flex flex-col gap-4">
+          <p class="font-mono text-5xl font-bold tracking-wider [font-feature-settings:'zero']" data-testid="current-code">{{ codes.current }}</p>
+          <Progress :value="period - secondsLeft" :max="period" label="Time until this code changes" />
+          <p class="text-sm text-ink/65">
+            Changes in {{ secondsLeft }} {{ secondsLeft === 1 ? 'second' : 'seconds' }}. Before it: <span class="font-mono">{{ codes.previous }}</span> · after it: <span class="font-mono">{{ codes.next }}</span>
+          </p>
+        </div>
+        <p v-else class="text-sm text-ink/65">Enter a valid setup key and its code appears here, with a countdown.</p>
+      </Card>
+    </PageSection>
 
-    <Card v-if="codes" title="Compare with your app" description="Type the code your authenticator app shows now.">
-      <div class="flex max-w-sm flex-col gap-4">
-        <Input v-model="typed" label="Code from your app" autocomplete="off" inputmode="numeric" :maxlength="state.digits + 1" />
-        <Notification v-if="verdict === 'same'" type="success" title="It matches" description="This key works and this device's clock agrees with yours." :dismissible="false" data-testid="verdict" />
-        <Notification
-          v-else-if="verdict === 'behind' || verdict === 'ahead'"
-          type="warning"
-          :title="verdict === 'behind' ? 'It matches the previous code' : 'It matches the next code'"
-          :description="verdict === 'behind' ? 'The key is right, but one of the two clocks is out by about a step. Check this device’s clock, or your phone’s.' : 'The key is right, but one of the two clocks is out by about a step. Check this device’s clock, or your phone’s.'"
-          :dismissible="false"
-          data-testid="verdict"
-        />
-        <Notification
-          v-else-if="verdict === 'different'"
-          type="error"
-          title="It doesn't match"
-          description="The key may have been copied wrongly, or the algorithm, digits or period differ from what the service uses (see Advanced above)."
-          :dismissible="false"
-          data-testid="verdict"
-        />
-      </div>
-    </Card>
+    <PageSection v-if="codes" padding="sm" width="narrow" as="div">
+      <Card title="Compare with your app" description="Type the code your authenticator app shows now.">
+        <div class="flex max-w-sm flex-col gap-4">
+          <Input v-model="typed" label="Code from your app" autocomplete="off" inputmode="numeric" :maxlength="state.digits + 1" />
+          <Notification v-if="verdict === 'same'" type="success" title="It matches" description="This key works and this device's clock agrees with yours." :dismissible="false" data-testid="verdict" />
+          <Notification
+            v-else-if="verdict === 'behind' || verdict === 'ahead'"
+            type="warning"
+            :title="verdict === 'behind' ? 'It matches the previous code' : 'It matches the next code'"
+            :description="verdict === 'behind' ? 'The key is right, but one of the two clocks is out by about a step. Check this device’s clock, or your phone’s.' : 'The key is right, but one of the two clocks is out by about a step. Check this device’s clock, or your phone’s.'"
+            :dismissible="false"
+            data-testid="verdict"
+          />
+          <Notification
+            v-else-if="verdict === 'different'"
+            type="error"
+            title="It doesn't match"
+            description="The key may have been copied wrongly, or the algorithm, digits or period differ from what the service uses (see Advanced above)."
+            :dismissible="false"
+            data-testid="verdict"
+          />
+        </div>
+      </Card>
+    </PageSection>
 
-    <div class="flex flex-wrap gap-2">
-      <RouterLink :to="{ path: '/totp/book', query: bookQuery }" class="rounded outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
-        <Button as="span" variant="primary" tabindex="-1">
-          <BookOpen aria-hidden="true" />
-          Make a code book with this key
+    <PageSection padding="sm" width="narrow" as="div">
+      <div class="flex flex-wrap gap-2">
+        <RouterLink :to="{ path: '/totp/book', query: bookQuery }" class="rounded outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+          <Button as="span" variant="primary" tabindex="-1">
+            <BookOpen aria-hidden="true" />
+            Make a code book with this key
+          </Button>
+        </RouterLink>
+        <Button variant="danger" @click="clear">
+          <Eraser aria-hidden="true" />
+          Clear the key
         </Button>
-      </RouterLink>
-      <Button variant="danger" @click="clear">
-        <Eraser aria-hidden="true" />
-        Clear the key
-      </Button>
-    </div>
+      </div>
+    </PageSection>
   </div>
 </template>
