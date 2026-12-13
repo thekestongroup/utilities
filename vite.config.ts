@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import pkg from './package.json' with { type: 'json' }
 import tailwindcss from '@tailwindcss/vite'
+import { pwa } from './pwa/plugin'
 
 /**
  * Content-Security-Policy for production builds. Nothing may leave the page
@@ -18,6 +19,7 @@ const CSP = [
   "frame-src blob:",
   "object-src blob:",
   "img-src 'self'",
+  "manifest-src 'self'",
   "connect-src 'none'",
   "base-uri 'none'",
   "form-action 'none'"
@@ -42,7 +44,7 @@ export default defineConfig({
   // Relative, so the same build works at the site root (utilities.keston.co) and under /utilities/
   // (thekestongroup.github.io/utilities). Routing uses the hash, so there are no other paths to get wrong.
   base: './',
-  plugins: [vue(), tailwindcss(), csp()],
+  plugins: [vue(), tailwindcss(), csp(), pwa({ name: 'keston-utilities' })],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __APP_BUILD__: JSON.stringify(build)
