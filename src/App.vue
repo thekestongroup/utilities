@@ -36,6 +36,7 @@ const sections = computed<SidebarSection[]>(() => {
   ]
   if (offerInstall && !installed.value) {
     list.push({
+      bottom: true,
       items: [{ label: 'Use as an app', icon: Smartphone, onSelect: () => (installing.value = true) }]
     })
   }
